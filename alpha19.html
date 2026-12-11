@@ -703,9 +703,9 @@ function enterEditor(empty){
  if(!empty){const a=new Chess().board();for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=a[r][c];if(p)editorPieces[String.fromCharCode(97+c)+(8-r)]=p.color+p.type.toUpperCase();}}
  if(thinking)stopEngine();
  document.querySelector('input[name="editorSide"][value="'+sidePref+'"]').checked=true;
- document.body.classList.add('editing');$('editorPanel').hidden=false;$('btnEditMode').textContent='✕ יציאה מעריכה';editorTray();renderBoard(0);
+ document.body.classList.add('editing');$('editorPanel').hidden=false;$('btnEditMode').textContent='✕ יציאה מעריכה';editorTray();renderBoard(0);updateStatus();
 }
-function leaveEditor(){editing=false;editorSelected=null;editorSource=null;document.body.classList.remove('editing');$('editorPanel').hidden=true;$('btnEditMode').textContent='✎ מצב עריכה';renderBoard(viewIdx===null?sans.length:viewIdx);}
+function leaveEditor(){editing=false;editorSelected=null;editorSource=null;document.body.classList.remove('editing');$('editorPanel').hidden=true;$('btnEditMode').textContent='✎ מצב עריכה';renderBoard(viewIdx===null?sans.length:viewIdx);updateStatus();}
 $('btnEditMode').onclick=()=>{if(editing){leaveEditor();if(ready&&game.turn()!==playerColor)setTimeout(engineGo,150);}else enterEditor(false);};
 $('editorFull').onclick=()=>enterEditor(false);$('editorEmpty').onclick=()=>enterEditor(true);
 boardEl.addEventListener('click',e=>{
