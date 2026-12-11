@@ -54,17 +54,24 @@
     display:block;position:fixed;left:50%;transform:translate(-50%,-50%);
     width:min(92vw,560px);max-height:86vh;overflow-y:auto;overscroll-behavior:contain;
   }
-  #gameSettings.mobile-open{top:50%;z-index:181}
+  #gameSettings.mobile-open{top:50%;z-index:181;width:min(92vw,380px)}
   #gameControls.mobile-open{top:50%;z-index:171}
   .settings-backdrop,.game-menu-backdrop{display:none}
   .settings-backdrop.mobile-open{display:block;position:fixed;inset:0;z-index:180;background:rgba(12,12,11,.72);backdrop-filter:blur(3px)}
   .game-menu-backdrop.mobile-open{display:block;position:fixed;inset:0;z-index:170;background:rgba(12,12,11,.72);backdrop-filter:blur(3px)}
   .settings-title{display:flex;align-items:center;justify-content:space-between}
   .settings-title button{padding:5px 9px;font-size:14px;line-height:1}
-  .toolbar{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:7px 14px;border-bottom:1px solid var(--line);background:rgba(28,27,25,.55)}
-  .toolbar .themegrid,.toolbar .toggles{margin:0}
-  .toolbar .themegrid{gap:8px}
-  .toolbar .th{width:25px;height:25px}
+  .toolbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:rgba(28,27,25,.55)}
+  .engine-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .engine-state{font-size:12px;color:var(--mut);white-space:nowrap}
+  .engine-tools .seg{flex:initial;min-width:145px}
+  .engine-tools .seg label{padding:6px 4px;font-size:12px}
+  .engine-tools #btnSwitchEngine{padding:7px 8px;font-size:12px}
+  .toolbar .lvlrow{margin:0;min-width:140px}
+  .toolbar .lvlhead{font-size:12px;margin-bottom:5px}
+  .toolbar .lvlrow input[type=range]{width:min(150px,20vw)}
+  .toolbar .eval-toggle{font-size:12px;white-space:nowrap}
+  .mobile-game-menu-btn{display:none}
   .game-controls-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
   .game-controls-actions button{padding:8px 5px;font-size:12px}
   .move-tools{display:flex;gap:4px}
@@ -72,11 +79,19 @@
   .mvshead{gap:6px;flex-wrap:wrap}
 
   main{
-    flex:1; display:flex; gap:26px; justify-content:center; align-items:flex-start;
-    padding:22px; flex-wrap:wrap; max-width:1200px; margin:0 auto; width:100%;
+    flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;
+    grid-template-areas:"stage panel" "moves panel";
+    gap:16px 22px;align-items:start;padding:18px;max-width:1200px;margin:0 auto;width:100%;
   }
-
-  .stage{direction:ltr; display:flex; gap:12px; align-items:stretch}
+  .stage{grid-area:stage;direction:ltr;display:flex;gap:12px;align-items:stretch}
+  .panel{grid-area:panel;min-width:0;width:100%;max-width:none;display:flex;flex-direction:column;gap:10px}
+  .moves-card{grid-area:moves;min-width:0}
+  body.editing .game-controls-actions,body.editing #sideSeg{display:none!important}
+  body.editing .moves-card,body.editing #capTop,body.editing #capBot{display:none!important}
+  body.editing .board .sq{cursor:pointer}
+  body.editing .editor-tray{display:grid;grid-template-columns:repeat(6,minmax(28px,1fr));gap:4px;margin:9px 0}
+  body.editing .editor-tray button{min-width:28px;min-height:34px;padding:2px;background:#363431}
+  body.editing .editor-tray svg{width:26px;height:26px;vertical-align:middle}
   .frame{
     background:linear-gradient(180deg,#34322f,#2b2a27); border:1px solid var(--line);
     border-radius:var(--radius); padding:14px; box-shadow:0 18px 50px rgba(0,0,0,.45);
@@ -134,7 +149,7 @@
     filter:drop-shadow(0 calc(var(--sq,60px)*.035) calc(var(--sq,60px)*.03) rgba(0,0,0,.35));
   }
   .piece svg{width:100%; height:100%; display:block}
-  .board.myturn .sq .piece{pointer-events:auto; cursor:grab}
+  .board.myturn .sq .piece{pointer-events:auto; cursor:pointer}
   .piece.lifted{opacity:.25}
   .piece.pop{animation:pop .18s ease-out}
   @keyframes pop{from{transform:scale(.6)} to{transform:scale(1)}}
@@ -161,7 +176,7 @@
     padding:1px 4px; border-radius:5px; white-space:nowrap;
   }
 
-  .panel{width:330px; max-width:96vw; display:flex; flex-direction:column; gap:14px}
+  .panel{grid-area:panel;min-width:0;width:100%;max-width:none;display:flex;flex-direction:column;gap:10px}
   .card{
     background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
     padding:15px 17px; box-shadow:0 8px 26px rgba(0,0,0,.3);
@@ -289,14 +304,18 @@
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
 
   @media (max-width:1100px) and (min-width:681px){
-    main{flex-direction:row;align-items:flex-start;flex-wrap:nowrap;gap:12px;padding:12px}
+    main{grid-template-columns:minmax(0,1fr) clamp(200px,26vw,270px);grid-template-areas:"stage panel" "moves panel";gap:12px;padding:12px}
     .stage{gap:7px}
     .frame{padding:8px}
     .board{width:min(52vw,calc(100vh - 230px),560px)}
     .evalwrap{width:16px}
-    .panel{width:clamp(200px,26vw,270px);max-width:36vw;gap:8px;flex-shrink:0}
     .panel .card{padding:10px 12px}
     #moveList{max-height:150px}
+    .toolbar{gap:8px;padding:7px 9px}
+    .engine-tools{gap:5px}
+    .engine-tools .seg{min-width:130px}
+    .toolbar .lvlrow{min-width:120px}
+    .toolbar .lvlrow input[type=range]{width:min(130px,18vw)}
     header{padding:8px 12px;gap:8px}
     header .logo{font-size:25px}
     header h1{font-size:17px}
@@ -304,15 +323,12 @@
     .chip{font-size:11px;padding:5px 9px}
     #gameSettings.mobile-open,#gameControls.mobile-open{
       top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);
-      width:min(94vw,560px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
+      width:min(94vw,380px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
       padding:12px 14px;
     }
-    #gameSettings h3{margin-bottom:7px}
-    #gameSettings .lvlrow{margin-top:9px}
-    #gameSettings .seg label{padding:6px 3px;font-size:12px}
   }
   @media (max-width:680px){
-    main{flex-direction:column;align-items:center;gap:12px;padding:10px}
+    main{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "panel" "moves";gap:12px;padding:10px}
     .panel{width:min(94vw,560px)}
     .board{width:min(92vw - 28px,calc(100vh - 220px),560px)}
     .mobile-game-menu-btn{display:inline-flex;align-items:center;padding:6px 8px;font-size:11px}
@@ -324,17 +340,16 @@
     }
     #gameSettings.mobile-open{
       top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);
-      width:min(94vw,560px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
+      width:min(94vw,380px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
       padding:12px 14px;
     }
     header{flex-wrap:wrap}
     .chip{font-size:11px;padding:5px 9px}
-    .toolbar{gap:10px;padding:6px 8px}
-    .toolbar .toggles{gap:8px;font-size:12px}
-    .toolbar .themegrid{gap:5px}
-    .toolbar .th{width:23px;height:23px}
+    .toolbar{gap:8px;padding:6px 8px}
+    .engine-tools{width:100%;justify-content:center}
+    .toolbar .lvlrow{min-width:125px}
+    .toolbar .lvlrow input[type=range]{width:120px}
     #gameSettings h3{margin-bottom:7px}
-    #gameSettings .lvlrow{margin-top:9px}
     #gameSettings .seg label{padding:6px 3px;font-size:12px}
     #moveList{max-height:170px}
   }
@@ -352,18 +367,24 @@
   <div class="chip" id="engChip"><span class="dot"></span><span id="engTxt">מאתחל…</span></div>
 </header>
 
-<nav class="toolbar" aria-label="אפשרויות לוח">
-  <div class="themegrid">
-    <span class="lbl">לוח:</span>
-    <button class="th on" data-th="brown" title="חום קלאסי"></button>
-    <button class="th" data-th="green" title="ירוק (lichess)"></button>
-    <button class="th" data-th="blue" title="כחול (chess.com)"></button>
-    <button class="th" data-th="gray" title="אפור"></button>
+<nav class="toolbar" aria-label="מנוע ורמת משחק">
+  <div class="engine-tools">
+    <span class="engine-state">מנוע פעיל: <b id="engineState">טוען…</b></span>
+    <div class="seg" id="engineSeg">
+      <label><input type="radio" name="enginePref" value="lite" checked><span>Lite</span></label>
+      <label><input type="radio" name="enginePref" value="full"><span>מלא · 95MB</span></label>
+    </div>
+    <button id="btnSwitchEngine" disabled>החלף למנוע שנבחר</button>
   </div>
-  <div class="toggles">
-    <label><input type="checkbox" id="chkSound"> 🔊 צלילים</label>
-    <label><input type="checkbox" id="chkEval" checked> סרגל הערכה</label>
+  <div class="lvlrow">
+    <div class="lvlhead"><span>רמה: <b id="lvlName"></b></span><span id="lvlNum"></span></div>
+    <input type="range" id="lvl" min="1" max="10" step="1" value="10">
   </div>
+  <div class="lvlrow" id="thinkRow">
+    <div class="lvlhead"><span>זמן: <b id="thinkName"></b></span><span style="color:var(--mut)">עומק 99</span></div>
+    <input type="range" id="think" min="1" max="16" step="1" value="3">
+  </div>
+  <label class="eval-toggle"><input type="checkbox" id="chkEval" checked> סרגל הערכה</label>
   <button type="button" class="mobile-game-menu-btn" id="mobileGameMenuBtn" aria-expanded="false">☰ משחק</button>
 </nav>
 
@@ -400,47 +421,49 @@
         <button id="btnFlip">⇅ היפוך לוח</button>
         <button class="danger" id="btnResign">🏳 כניעה</button>
       </div>
+      <button id="btnEditMode" style="width:100%;margin-top:10px">✎ מצב עריכה</button>
+      <div id="editorPanel" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)" hidden>
+        <b>עריכת עמדה</b>
+        <div style="display:flex;gap:6px;margin:8px 0"><button id="editorFull">לוח מלא</button><button id="editorEmpty">לוח ריק</button></div>
+        <div>אני משחק: <label><input type="radio" name="editorSide" value="w" checked>לבן</label> <label><input type="radio" name="editorSide" value="b">שחור</label></div>
+        <div>מי מתחיל: <label><input type="radio" name="editorTurn" value="w" checked>לבן</label> <label><input type="radio" name="editorTurn" value="b">שחור</label></div>
+        <div id="editorTray" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0"></div>
+        <small>בחר כלי מהמגש והצב בלוח. אפשר לבחור כלי בלוח ולהעבירו. קליק ימני מסיר כלי.</small>
+        <button class="primary" id="btnLoadPosition" style="width:100%;margin-top:8px">טעינה</button>
+      </div>
     </div>
 
     <div class="card" id="gameSettings" role="dialog" aria-modal="true" aria-labelledby="gameSettingsTitle">
-      <h3 class="settings-title" id="gameSettingsTitle"><span>הגדרות משחק</span><button type="button" id="closeMobileSettings" aria-label="סגור הגדרות">✕</button></h3>
-      <div class="lvlrow" style="margin-top:0">
-        <div class="lvlhead"><span>מנוע פעיל: <b id="engineState">טוען…</b></span></div>
-        <div class="lvlhead" style="margin-top:8px"><span>מנוע להפעלה:</span></div>
-        <div class="seg" id="engineSeg">
-          <label><input type="radio" name="enginePref" value="lite" checked><span>Lite · מהיר</span></label>
-          <label><input type="radio" name="enginePref" value="full"><span>מלא · כ־95MB</span></label>
-        </div>
-        <button id="btnSwitchEngine" style="width:100%;margin-top:8px" disabled>החלף מנוע עכשיו</button>
-        <div class="statusSub" style="margin-top:7px">בחירה לא מחליפה מנוע מיד. גם „משחק חדש” משתמש במנוע הפעיל. לחץ על הכפתור כדי להחליף; המשחק ימשיך מאותה עמדה.</div>
+      <h3 class="settings-title" id="gameSettingsTitle"><span>מראה וצליל</span><button type="button" id="closeMobileSettings" aria-label="סגור הגדרות">✕</button></h3>
+      <div class="themegrid">
+        <span class="lbl">לוח:</span>
+        <button class="th on" data-th="brown" title="חום קלאסי"></button>
+        <button class="th" data-th="green" title="ירוק (lichess)"></button>
+        <button class="th" data-th="blue" title="כחול (chess.com)"></button>
+        <button class="th" data-th="gray" title="אפור"></button>
       </div>
-      <div class="lvlrow">
-        <div class="lvlhead"><span>רמת קושי: <b id="lvlName"></b></span><span id="lvlNum"></span></div>
-        <input type="range" id="lvl" min="1" max="10" step="1" value="10">
-      </div>
-      <div class="lvlrow" id="thinkRow">
-        <div class="lvlhead"><span>זמן חשיבה: <b id="thinkName"></b></span><span style="color:var(--mut)">עומק 99</span></div>
-        <input type="range" id="think" min="1" max="16" step="1" value="3">
+      <div class="toggles">
+        <label><input type="checkbox" id="chkSound"> 🔊 צלילים</label>
       </div>
     </div>
 
-    <div class="card">
-      <div class="mvshead">
-        <h3 style="margin:0">מהלכים</h3>
-        <div class="move-tools">
-          <button id="btnFen" title="העתקת FEN">FEN</button>
-          <button id="btnPgn" title="העתקת PGN">PGN</button>
-        </div>
-        <div class="nav">
-          <button id="navStart" title="התחלה">⏮</button>
-          <button id="navPrev" title="אחורה">◀</button>
-          <button id="navNext" title="קדימה">▶</button>
-          <button id="navEnd" title="הווה">⏭</button>
-        </div>
-      </div>
-      <div id="moveList"><div class='msempty'>אין מהלכים עדיין — בהצלחה!</div></div>
-    </div>
   </aside>
+  <section class="card moves-card" aria-label="רשימת מהלכים">
+    <div class="mvshead">
+      <h3 style="margin:0">מהלכים</h3>
+      <div class="move-tools">
+        <button id="btnFen" title="העתקת FEN">FEN</button>
+        <button id="btnPgn" title="העתקת PGN">PGN</button>
+      </div>
+      <div class="nav">
+        <button id="navStart" title="התחלה">⏮</button>
+        <button id="navPrev" title="אחורה">◀</button>
+        <button id="navNext" title="קדימה">▶</button>
+        <button id="navEnd" title="הווה">⏭</button>
+      </div>
+    </div>
+    <div id="moveList"><div class='msempty'>אין מהלכים עדיין — בהצלחה!</div></div>
+  </section>
 </main>
 
 <div class="settings-backdrop" id="settingsBackdrop"></div>
@@ -579,6 +602,7 @@ let ready=false, thinking=false, gameOver=null, gameEndTimer=null;
 let activeEngineKey='', preserveGameOnEngineReload=false;
 let viewIdx=null;
 let sel=null, dragInfo=null, promoPending=null;
+let editing=false, editorPieces={}, editorSelected=null, editorSource=null, pendingEditorStart=false;
 let searchGen=0, pendingGen=-1;
 let soundOn=false, evalOn=true;
 
@@ -664,7 +688,49 @@ function pieceNode(type,color){
 
 /* ══════════════ רינדור ══════════════ */
 const sqEls = new Map();
+function renderEditorBoard(){
+ boardEl.innerHTML='';sqEls.clear();
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const sq=sqAt(r,c),d=document.createElement('div');d.className='sq '+(((r+c)%2===0)?'light':'dark');d.dataset.sq=sq;
+  if(c===0){const x=document.createElement('span');x.className='coord rk';x.textContent=8-(flipped?r:7-r);d.appendChild(x);}
+  if(r===7){const x=document.createElement('span');x.className='coord fl';x.textContent='abcdefgh'[flipped?7-c:c];d.appendChild(x);}
+  const p=editorPieces[sq];if(p)d.appendChild(pieceNode(p[1].toLowerCase(),p[0]));boardEl.appendChild(d);sqEls.set(sq,d);
+ }boardEl.classList.add('myturn');
+}
+function editorTray(){
+ const t=$('editorTray');t.innerHTML='';
+ for(const c of ['w','b'])for(const k of ['K','Q','R','B','N','P']){
+  const p=c+k,b=document.createElement('button');b.type='button';b.title=p;b.style.padding='2px';b.innerHTML=svgFor(k.toLowerCase(),c);
+  b.onclick=()=>{editorSelected=p;editorSource=null;t.querySelectorAll('button').forEach(x=>x.style.outline=x===b?'2px solid var(--acc)':'');};t.appendChild(b);
+ }
+}
+function enterEditor(empty){
+ editing=true;editorSelected=null;editorSource=null;editorPieces={};
+ if(!empty){const a=new Chess().board();for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=a[r][c];if(p)editorPieces[String.fromCharCode(97+c)+(8-r)]=p.color+p.type.toUpperCase();}}
+ if(thinking)stopEngine();
+ document.querySelector('input[name="editorSide"][value="'+sidePref+'"]').checked=true;
+ document.body.classList.add('editing');$('editorPanel').hidden=false;$('btnEditMode').textContent='✕ יציאה מעריכה';editorTray();renderBoard(0);updateStatus();
+}
+function leaveEditor(){editing=false;editorSelected=null;editorSource=null;document.body.classList.remove('editing');$('editorPanel').hidden=true;$('btnEditMode').textContent='✎ מצב עריכה';renderBoard(viewIdx===null?sans.length:viewIdx);updateStatus();}
+$('btnEditMode').onclick=()=>{if(editing){leaveEditor();if(ready&&game.turn()!==playerColor)setTimeout(engineGo,150);}else enterEditor(false);};
+$('editorFull').onclick=()=>enterEditor(false);$('editorEmpty').onclick=()=>enterEditor(true);
+boardEl.addEventListener('click',e=>{
+ if(!editing)return;const el=e.target.closest('.sq');if(!el)return;const sq=el.dataset.sq;
+ if(editorSelected){editorPieces[sq]=editorSelected;if(editorSource&&editorSource!==sq)delete editorPieces[editorSource];editorSource=null;}
+ else if(editorPieces[sq]){editorSelected=editorPieces[sq];editorSource=sq;}
+ renderEditorBoard();$('editorTray').querySelectorAll('button').forEach(b=>b.style.outline=b.title===editorSelected?'2px solid var(--acc)':'');
+});
+boardEl.addEventListener('contextmenu',e=>{if(!editing)return;const el=e.target.closest('.sq');if(el){e.preventDefault();delete editorPieces[el.dataset.sq];renderEditorBoard();}});
+$('btnLoadPosition').onclick=()=>{
+ const pcs=Object.values(editorPieces);if(pcs.filter(x=>x==='wK').length!==1||pcs.filter(x=>x==='bK').length!==1){alert('יש להציב מלך אחד לבן ומלך אחד שחור.');return;}
+ const turn=document.querySelector('input[name="editorTurn"]:checked').value,side=document.querySelector('input[name="editorSide"]:checked').value,rows=[];
+ for(let r=0;r<8;r++){let row='',n=0;for(let c=0;c<8;c++){const p=editorPieces[String.fromCharCode(97+c)+(8-r)];if(!p){n++;continue;}if(n){row+=n;n=0;}row+=p[0]==='w'?p[1]:p[1].toLowerCase();}if(n)row+=n;rows.push(row);}
+ let next;try{next=new Chess();if(!next.load(rows.join('/')+' '+turn+' - - 0 1'))throw 0;}catch(_){alert('העמדה אינה חוקית. בדוק את הכלים.');return;}
+ stopEngine();clearTimeout(gameEndTimer);gameEndTimer=null;hide($('ovOver'));game=next;fens=[game.fen()];sans=[];evalByPly=[];gameOver=null;sel=null;viewIdx=null;promoPending=null;thinking=false;playerColor=side;sidePref=side;flipped=side==='b';pendingEditorStart=!ready;send('ucinewgame');leaveEditor();renderBoard(0);refreshMoveList();refreshCaptured();refreshEval();updateStatus();jumpChip.style.display='none';if(ready&&game.turn()!==playerColor)setTimeout(engineGo,250);
+};
+
 function renderBoard(idx){
+  if(editing){renderEditorBoard();return;}
   const fen = fens[Math.min(idx, fens.length-1)] ?? game.fen();
   const view = new Chess(fen);
   const grid = view.board();
@@ -850,6 +916,7 @@ function dropPiece(sq){ sqEls.get(sq)?.querySelector('.piece')?.classList.remove
 boardEl.addEventListener('contextmenu', e=>e.preventDefault());
 
 boardEl.addEventListener('pointerdown', e=>{
+  if(editing)return;
   ac();
   if(!canInteract()) return;
   const sqEl=e.target.closest('.sq'); if(!sqEl) return;
@@ -866,6 +933,7 @@ boardEl.addEventListener('pointerdown', e=>{
 });
 
 boardEl.addEventListener('pointermove', e=>{
+  if(editing)return;
   if(!dragInfo || e.pointerId!==dragInfo.id) return;
   if(!dragInfo.moved){
     if(Math.hypot(e.clientX-dragInfo.x, e.clientY-dragInfo.y)<7) return;
@@ -881,6 +949,7 @@ boardEl.addEventListener('pointermove', e=>{
 });
 
 function endDrag(e){
+  if(editing)return;
   if(!dragInfo || (e.pointerId!==undefined && e.pointerId!==dragInfo.id)) return;
   const d=dragInfo; dragInfo=null; ghost.style.display='none';
   if(!d.moved) return;
@@ -1106,7 +1175,9 @@ function onEngineLine(raw){
         ready=true;
         engChip.classList.add('ready'); engTxt.textContent=activeEngineLabel+' מוכן';
         hide($('ovLoad'));
-        if(preserveGameOnEngineReload){
+        if(pendingEditorStart){
+          pendingEditorStart=false;renderBoard(sans.length);refreshMoveList();refreshCaptured();refreshEval();updateStatus();if(!gameOver&&game.turn()!==playerColor)setTimeout(engineGo,170);
+        }else if(preserveGameOnEngineReload){
           preserveGameOnEngineReload=false;
           evalByPly=[];
           renderBoard(sans.length); refreshMoveList(); refreshCaptured(); refreshEval(); updateStatus();
