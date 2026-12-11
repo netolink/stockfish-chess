@@ -307,7 +307,7 @@
   <span class="logo">♞</span>
   <div>
     <h1>שחמט</h1>
-    <div class="sub">מנוע Stockfish 19 · WASM</div>
+
   </div>
   <button type="button" class="settings-menu-btn" id="mobileSettingsBtn" aria-expanded="false">⚙ הגדרות</button>
   <div class="chip" id="engChip"><span class="dot"></span><span id="engTxt">מאתחל…</span></div>
@@ -368,7 +368,7 @@
         <button id="btnPgn">העתק PGN</button>
       </div>
       <div class="toggles">
-        <label><input type="checkbox" id="chkSound" checked> 🔊 צלילים</label>
+        <label><input type="checkbox" id="chkSound"> 🔊 צלילים</label>
         <label><input type="checkbox" id="chkEval" checked> סרגל הערכה</label>
       </div>
       <div class="themegrid">
@@ -417,6 +417,7 @@
     <h2 id="ovTitle"></h2>
     <p id="ovSub"></p>
     <div class="row">
+      <button id="btnReviewGame">↩ חזור צעד והמשך</button>
       <button class="primary" id="btnAgain">משחק חדש</button>
       <button id="btnCloseOver">סגור</button>
     </div>
@@ -525,14 +526,14 @@ let sans = [];
 let evalByPly = [];
 let playerColor='w', flipped=false;
 let level=10, sidePref='w', theme='brown', thinkSec=3, enginePref='lite';
-let ready=false, thinking=false, gameOver=null;
+let ready=false, thinking=false, gameOver=null, gameEndTimer=null;
 let activeEngineKey='', preserveGameOnEngineReload=false;
 let viewIdx=null;
 let sel=null, dragInfo=null, promoPending=null;
 let searchGen=0, pendingGen=-1;
-let soundOn=true, evalOn=true;
+let soundOn=false, evalOn=true;
 
-const CONFIG_VERSION=2;
+const CONFIG_VERSION=3;
 try{
   const s=JSON.parse(localStorage.getItem('sf-chess-cfg')||'{}');
   const migrateOldDefaults=s.configVersion!==CONFIG_VERSION;
@@ -540,6 +541,7 @@ try{
   if(['w','b','r'].includes(s.sidePref)) sidePref=s.sidePref;
   if(['lite','full'].includes(s.enginePref)) enginePref=s.enginePref;
   if(s.soundOn===false) soundOn=false;
+  else if(s.soundOn===true) soundOn=true;
   if(s.evalOn===false) evalOn=false;
   if(['green','brown','blue','gray'].includes(s.theme)) theme=s.theme;
   if(Number.isFinite(s.thinkSec)) thinkSec=Math.max(1,Math.min(16,Math.round(s.thinkSec)));
@@ -547,6 +549,7 @@ try{
     if(s.level===4) level=10;
     if(s.theme==='green') theme='brown';
     if(s.thinkSec===5) thinkSec=3;
+    if(s.soundOn===true) soundOn=false;
   }
 }catch(e){}
 function saveCfg(){ try{ localStorage.setItem('sf-chess-cfg',
@@ -694,7 +697,8 @@ function updateStatus(){
     if(viewIdx!==null) sub+=' · מציג היסטוריה';
   }
   statusMain.innerHTML=main; statusSub.textContent=sub;
-  $('btnUndo').disabled   = !ready || gameOver || thinking || sans.length===0;
+  $('btnUndo').disabled   = !ready || thinking || sans.length===0;
+  $('btnUndo').textContent = gameOver ? '↩ חזרה והמשך' : '↩ חזרה צעד';
   $('btnResign').disabled = !ready || !!gameOver;
 }
 
@@ -912,7 +916,9 @@ function checkGameEnd(){
   if(!res) return false;
   gameOver=res; thinking=false;
   updateStatus(); renderBoard(sans.length);
-  setTimeout(()=>{
+  clearTimeout(gameEndTimer);
+  gameEndTimer=setTimeout(()=>{
+    if(gameOver!==res) return;
     if(res.winner===null) SFX.draw();
     else if(res.winner===playerColor) SFX.win();
     else SFX.lose();
@@ -1093,6 +1099,8 @@ function onEngineLine(raw){
 /* ══════════════ ניהול משחק ══════════════ */
 function newGame(){
   stopEngine();
+  clearTimeout(gameEndTimer); gameEndTimer=null;
+  hide($('ovOver'));
   game=new Chess(); fens=[game.fen()]; sans=[]; evalByPly=[];
   gameOver=null; sel=null; viewIdx=null; promoPending=null; thinking=false;
   playerColor = sidePref==='r' ? (Math.random()<.5?'w':'b') : sidePref;
@@ -1107,21 +1115,29 @@ $('btnNew').onclick=()=>{ hide($('ovOver')); newGame(); };
 $('btnAgain').onclick=()=>{ hide($('ovOver')); newGame(); };
 $('btnCloseOver').onclick=()=>hide($('ovOver'));
 
-$('btnUndo').onclick=()=>{
-  if(!ready||thinking||gameOver||!sans.length) return;
-  let n = (game.turn()===playerColor) ? 2 : 1;
-  if(sans.length<n) n=sans.length;
-  while(n-->0){ game.undo(); fens.pop(); sans.pop(); evalByPly.pop(); }
+function undoAndContinue(){
+  if(!ready||thinking||(!gameOver&&!sans.length)) return;
+  clearTimeout(gameEndTimer); gameEndTimer=null;
+  hide($('ovOver'));
+  const endedWithoutMove=!!(gameOver&&gameOver.noMoveToUndo);
+  gameOver=null;
+  if(!endedWithoutMove){
+    let n=(game.turn()===playerColor)?2:1;
+    if(sans.length<n) n=sans.length;
+    while(n-->0){ game.undo(); fens.pop(); sans.pop(); evalByPly.pop(); }
+  }
   sel=null; viewIdx=null;
   renderBoard(sans.length); refreshMoveList(); refreshCaptured(); refreshEval(); updateStatus();
   jumpChip.style.display='none';
   if(ready && !gameOver && game.turn()!==playerColor) setTimeout(engineGo,350);
-};
+}
+$('btnUndo').onclick=undoAndContinue;
+$('btnReviewGame').onclick=undoAndContinue;
 
 $('btnResign').onclick=()=>{
   if(gameOver||!ready) return;
   stopEngine();
-  gameOver={winner:(playerColor==='w'?'b':'w'), reason:'נכנעת'};
+  gameOver={winner:(playerColor==='w'?'b':'w'), reason:'נכנעת', noMoveToUndo:true};
   updateStatus();
   SFX.lose();
   $('ovIcon').textContent='🏳️'; $('ovTitle').textContent='נכנעת';
