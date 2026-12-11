@@ -46,9 +46,15 @@
   }
   .chip .dot{width:9px; height:9px; border-radius:50%; background:var(--warn); box-shadow:0 0 8px var(--warn); transition:.3s}
   .chip.ready .dot{background:var(--acc); box-shadow:0 0 8px var(--acc)}
-  .mobile-settings-btn{display:none}
-  #closeMobileSettings{display:none}
+  .settings-menu-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;font-size:12px}
+  #closeMobileSettings{display:inline-flex}
+  #gameSettings{display:none}
+  #gameSettings.mobile-open{
+    display:block;position:fixed;z-index:181;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:min(92vw,560px);max-height:86vh;overflow-y:auto;overscroll-behavior:contain;
+  }
   .settings-backdrop{display:none}
+  .settings-backdrop.mobile-open{display:block;position:fixed;inset:0;z-index:180;background:rgba(12,12,11,.72);backdrop-filter:blur(3px)}
   .settings-title{display:flex;align-items:center;justify-content:space-between}
   .settings-title button{padding:5px 9px;font-size:14px;line-height:1}
 
@@ -276,16 +282,15 @@
     header .logo{font-size:25px}
     header h1{font-size:17px}
     header .sub{font-size:11px}
-    .mobile-settings-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;font-size:12px}
-    #gameSettings{display:none}
+    .settings-menu-btn{padding:6px 8px;font-size:11px}
     #gameSettings.mobile-open{
-      display:block; position:fixed; z-index:151; top:calc(env(safe-area-inset-top,0px) + 12px);
-      left:50%; transform:translateX(-50%); width:min(94vw,560px);
+      top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);
+      width:min(94vw,560px);
       max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
-      overflow-y:auto; overscroll-behavior:contain; padding:12px 14px;
+      padding:12px 14px;
     }
-    .settings-backdrop.mobile-open{display:block;position:fixed;inset:0;z-index:150;background:rgba(12,12,11,.72);backdrop-filter:blur(3px)}
-    #closeMobileSettings{display:inline-flex}
+    header{flex-wrap:wrap}
+    .chip{font-size:11px;padding:5px 9px}
     #gameSettings h3{margin-bottom:7px}
     #gameSettings .lvlrow{margin-top:9px}
     #gameSettings .seg label{padding:6px 3px;font-size:12px}
@@ -304,7 +309,7 @@
     <h1>שחמט</h1>
     <div class="sub">מנוע Stockfish 19 · WASM</div>
   </div>
-  <button type="button" class="mobile-settings-btn" id="mobileSettingsBtn" aria-expanded="false">⚙ הגדרות</button>
+  <button type="button" class="settings-menu-btn" id="mobileSettingsBtn" aria-expanded="false">⚙ הגדרות</button>
   <div class="chip" id="engChip"><span class="dot"></span><span id="engTxt">מאתחל…</span></div>
 </header>
 
@@ -329,7 +334,7 @@
       <div class="statusSub" id="statusSub"></div>
     </div>
 
-    <div class="card" id="gameSettings">
+    <div class="card" id="gameSettings" role="dialog" aria-modal="true" aria-labelledby="gameSettingsTitle">
       <h3 class="settings-title" id="gameSettingsTitle"><span>הגדרות משחק</span><button type="button" id="closeMobileSettings" aria-label="סגור הגדרות">✕</button></h3>
       <div class="lvlrow" style="margin-top:0">
         <div class="lvlhead"><span>מנוע פעיל: <b id="engineState">טוען…</b></span></div>
@@ -1202,7 +1207,6 @@ const mobileSettingsBtn=$('mobileSettingsBtn');
 const gameSettings=$('gameSettings');
 const settingsBackdrop=$('settingsBackdrop');
 function openMobileSettings(){
-  if(!window.matchMedia('(max-width:980px)').matches) return;
   gameSettings.classList.add('mobile-open');
   settingsBackdrop.classList.add('mobile-open');
   mobileSettingsBtn.setAttribute('aria-expanded','true');
