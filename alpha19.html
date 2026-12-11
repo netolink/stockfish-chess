@@ -355,13 +355,13 @@
   </aside>
 </main>
 
-<footer>מנוע: Stockfish 19 Lite (WASM, GPL-3.0) · כלים: cburnett © Colin M.L. Burnett (GPL/BSD) · נדרש אינטרנט לטעינה ראשונה</footer>
+<footer>מנוע: Stockfish 19 Full עם מעבר ל־Lite במקרה הצורך (WASM, GPL-3.0) · כלים: cburnett © Colin M.L. Burnett (GPL/BSD) · נדרש אינטרנט לטעינה</footer>
 
 <div class="overlay show" id="ovLoad">
   <div class="modal">
     <div class="spinner"></div>
     <h2>מאתחל את המנוע</h2>
-    <p>מוריד את Stockfish 19 (כ־7MB, פעם אחת בלבד)</p>
+    <p>מנסה לטעון את Stockfish 19 Full (כ־95MB); אם לא ייטען, יעבור לגרסת Lite (כ־2MB)</p>
     <div id="loadBarWrap"><div id="loadBar"></div></div>
     <div id="loadMsg">מתחבר ל-CDN…</div>
     <div id="loadErr"></div>
@@ -1150,21 +1150,25 @@ async function fetchText(url){
   if(!res.ok) throw new Error('HTTP '+res.status);
   return await res.text();
 }
-async function fetchBinProgress(url,onProg){
-  const res=await fetchTimeout(url,{cache:'force-cache'},240000);
-  if(!res.ok) throw new Error('HTTP '+res.status);
-  if(!res.body || !res.headers.get('content-length')) return await res.arrayBuffer();
-  const total=+res.headers.get('content-length');
-  const reader=res.body.getReader(); const chunks=[]; let got=0;
-  for(;;){
-    const {done,value}=await reader.read();
-    if(done) break;
-    chunks.push(value); got+=value.length;
-    onProg(Math.min(1,got/total));
-  }
-  const out=new Uint8Array(got); let off=0;
-  for(const ch of chunks){ out.set(ch,off); off+=ch.length; }
-  return out.buffer;
+async function fetchBinProgress(url,onProg,ms=240000){
+  const ctl=new AbortController();
+  const tid=setTimeout(()=>ctl.abort(),ms);
+  try{
+    const res=await fetch(url,{cache:'force-cache',signal:ctl.signal});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    if(!res.body || !res.headers.get('content-length')) return await res.arrayBuffer();
+    const total=+res.headers.get('content-length');
+    const reader=res.body.getReader(); const chunks=[]; let got=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done) break;
+      chunks.push(value); got+=value.length;
+      onProg(Math.min(1,got/total));
+    }
+    const out=new Uint8Array(got); let off=0;
+    for(const ch of chunks){ out.set(ch,off); off+=ch.length; }
+    return out.buffer;
+  }finally{ clearTimeout(tid); }
 }
 
 /* ══════════════ טעינת המנוע: Full תחילה, Lite כגיבוי ══════════════ */
