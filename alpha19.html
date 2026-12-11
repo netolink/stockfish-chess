@@ -306,6 +306,14 @@
 
     <div class="card">
       <h3>הגדרות משחק</h3>
+      <div class="lvlrow" style="margin-top:0">
+        <div class="lvlhead"><span>מנוע נבחר: <b id="engineState">Lite</b></span></div>
+        <div class="seg" id="engineSeg">
+          <label><input type="radio" name="enginePref" value="lite" checked><span>Lite · מהיר</span></label>
+          <label><input type="radio" name="enginePref" value="full"><span>מלא · כ־95MB</span></label>
+        </div>
+        <button id="btnSwitchEngine" style="width:100%;margin-top:8px" disabled>טען מנוע נבחר</button>
+      </div>
       <div class="seg" id="sideSeg">
         <label><input type="radio" name="side" value="w" checked><span>♔ אני בלבן</span></label>
         <label><input type="radio" name="side" value="b"><span>♚ אני בשחור</span></label>
@@ -355,13 +363,13 @@
   </aside>
 </main>
 
-<footer>מנוע: Stockfish 19 Full עם מעבר ל־Lite במקרה הצורך (WASM, GPL-3.0) · כלים: cburnett © Colin M.L. Burnett (GPL/BSD) · נדרש אינטרנט לטעינה</footer>
+<footer>מנוע: Stockfish 19 Full או Lite (WASM, GPL-3.0) · כלים: cburnett © Colin M.L. Burnett (GPL/BSD) · נדרש אינטרנט לטעינה</footer>
 
 <div class="overlay show" id="ovLoad">
   <div class="modal">
     <div class="spinner"></div>
     <h2>מאתחל את המנוע</h2>
-    <p>מנסה לטעון את Stockfish 19 Full (כ־95MB); אם לא ייטען, יעבור לגרסת Lite (כ־2MB)</p>
+    <p>טוען את המנוע שנבחר. בבחירת Full, הדף יעבור ל־Lite אם הטעינה תיכשל.</p>
     <div id="loadBarWrap"><div id="loadBar"></div></div>
     <div id="loadMsg">מתחבר ל-CDN…</div>
     <div id="loadErr"></div>
@@ -482,8 +490,9 @@ let fens = [game.fen()];
 let sans = [];
 let evalByPly = [];
 let playerColor='w', flipped=false;
-let level=4, sidePref='w', theme='green', thinkSec=5;
+let level=4, sidePref='w', theme='green', thinkSec=5, enginePref='lite';
 let ready=false, thinking=false, gameOver=null;
+let activeEngineKey='', preserveGameOnEngineReload=false;
 let viewIdx=null;
 let sel=null, dragInfo=null, promoPending=null;
 let searchGen=0, pendingGen=-1;
@@ -493,13 +502,14 @@ try{
   const s=JSON.parse(localStorage.getItem('sf-chess-cfg')||'{}');
   if(Number.isInteger(s.level) && s.level>=1 && s.level<=LEVELS.length) level=s.level;
   if(['w','b','r'].includes(s.sidePref)) sidePref=s.sidePref;
+  if(['lite','full'].includes(s.enginePref)) enginePref=s.enginePref;
   if(s.soundOn===false) soundOn=false;
   if(s.evalOn===false) evalOn=false;
   if(['green','brown','blue','gray'].includes(s.theme)) theme=s.theme;
   if(Number.isFinite(s.thinkSec)) thinkSec=Math.max(1,Math.min(16,Math.round(s.thinkSec)));
 }catch(e){}
 function saveCfg(){ try{ localStorage.setItem('sf-chess-cfg',
-  JSON.stringify({level, sidePref, soundOn, evalOn, theme, thinkSec})); }catch(e){} }
+  JSON.stringify({level, sidePref, soundOn, evalOn, theme, thinkSec, enginePref})); }catch(e){} }
 
 /* ══════════════ צלילים (WebAudio) ══════════════ */
 let actx=null;
@@ -1000,7 +1010,13 @@ function onEngineLine(raw){
         ready=true;
         engChip.classList.add('ready'); engTxt.textContent=activeEngineLabel+' מוכן';
         hide($('ovLoad'));
-        newGame();
+        if(preserveGameOnEngineReload){
+          preserveGameOnEngineReload=false;
+          evalByPly=[];
+          renderBoard(sans.length); refreshMoveList(); refreshCaptured(); refreshEval(); updateStatus();
+          if(!gameOver && game.turn()!==playerColor) setTimeout(engineGo,170);
+        }else newGame();
+        updateEngineControls();
       }
       continue;
     }
@@ -1089,6 +1105,31 @@ function copyText(txt,msg){
 
 /* פקדים */
 $('lvl').value=level;
+document.querySelectorAll('input[name=enginePref]').forEach(r=>{
+  r.checked=r.value===enginePref;
+  r.addEventListener('change',e=>{
+    if(e.target.checked){ enginePref=e.target.value; saveCfg(); updateEngineControls(); }
+  });
+});
+function updateEngineControls(){
+  const names={full:'Full',lite:'Lite'};
+  $('engineState').textContent=names[activeEngineKey]||'נטען…';
+  $('btnSwitchEngine').disabled=!ready||enginePref===activeEngineKey;
+}
+$('btnSwitchEngine').onclick=()=>{
+  if(!ready||enginePref===activeEngineKey) return;
+  preserveGameOnEngineReload=true;
+  stopEngine(); killWorker();
+  ready=false; thinking=false; evalByPly=[];
+  engChip.classList.remove('ready'); engTxt.textContent='מחליף מנוע…';
+  statusMain.textContent='טוען את המנוע שנבחר…';
+  statusSub.textContent='המשחק נשמר בזמן החלפת המנוע';
+  $('loadErr').style.display='none'; $('btnRetry').style.display='none';
+  $('loadBar').style.width='0%';
+  show($('ovLoad'));
+  updateEngineControls();
+  bootEngine();
+};
 function syncLvl(){
   $('lvlNum').textContent='רמה '+level;
   $('lvlName').textContent=LEVELS[level-1].name;
@@ -1194,6 +1235,7 @@ async function bootEngineProfile(profile){
     }catch(e){ console.warn(profile.label+' wasm mirror failed:',base,e); }
   }
   activeEngineLabel=profile.label;
+  activeEngineKey=profile.key;
   if(wasmBuf){
     loaderMsg('מפעיל '+profile.label+'…',1);
     let wasmBlobURL=null;
@@ -1224,7 +1266,8 @@ async function bootEngineProfile(profile){
 }
 
 async function bootEngine(){
-  for(const profile of SF_ENGINES){
+  const profiles=enginePref==='full' ? SF_ENGINES : SF_ENGINES.filter(p=>p.key==='lite');
+  for(const profile of profiles){
     try{
       await bootEngineProfile(profile);
       return;
