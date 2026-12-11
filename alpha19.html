@@ -384,7 +384,6 @@
     <div class="lvlhead"><span>זמן: <b id="thinkName"></b></span><span style="color:var(--mut)">עומק 99</span></div>
     <input type="range" id="think" min="1" max="16" step="1" value="3">
   </div>
-  <label class="eval-toggle"><input type="checkbox" id="chkEval" checked> סרגל הערכה</label>
   <button type="button" class="mobile-game-menu-btn" id="mobileGameMenuBtn" aria-expanded="false">☰ משחק</button>
 </nav>
 
@@ -428,13 +427,13 @@
         <div>אני משחק: <label><input type="radio" name="editorSide" value="w" checked>לבן</label> <label><input type="radio" name="editorSide" value="b">שחור</label></div>
         <div>מי מתחיל: <label><input type="radio" name="editorTurn" value="w" checked>לבן</label> <label><input type="radio" name="editorTurn" value="b">שחור</label></div>
         <div id="editorTray" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0"></div>
-        <small>בחר כלי מהמגש והצב בלוח. אפשר לבחור כלי בלוח ולהעבירו. קליק ימני מסיר כלי.</small>
+        <small>המלכים נשארים על הלוח. בחר כלי מהמגש והצב בלוח, או בחר כלי קיים כדי להעבירו. קליק ימני מסיר כלים אחרים.</small>
         <button class="primary" id="btnLoadPosition" style="width:100%;margin-top:8px">טעינה</button>
       </div>
     </div>
 
     <div class="card" id="gameSettings" role="dialog" aria-modal="true" aria-labelledby="gameSettingsTitle">
-      <h3 class="settings-title" id="gameSettingsTitle"><span>מראה וצליל</span><button type="button" id="closeMobileSettings" aria-label="סגור הגדרות">✕</button></h3>
+      <h3 class="settings-title" id="gameSettingsTitle"><span>מראה, צליל והערכה</span><button type="button" id="closeMobileSettings" aria-label="סגור הגדרות">✕</button></h3>
       <div class="themegrid">
         <span class="lbl">לוח:</span>
         <button class="th on" data-th="brown" title="חום קלאסי"></button>
@@ -444,6 +443,7 @@
       </div>
       <div class="toggles">
         <label><input type="checkbox" id="chkSound"> 🔊 צלילים</label>
+        <label class="eval-toggle"><input type="checkbox" id="chkEval" checked> סרגל הערכה</label>
       </div>
     </div>
 
@@ -699,14 +699,15 @@ function renderEditorBoard(){
 }
 function editorTray(){
  const t=$('editorTray');t.innerHTML='';
- for(const c of ['w','b'])for(const k of ['K','Q','R','B','N','P']){
+ for(const c of ['w','b'])for(const k of ['Q','R','B','N','P']){
   const p=c+k,b=document.createElement('button');b.type='button';b.title=p;b.style.padding='2px';b.innerHTML=svgFor(k.toLowerCase(),c);
-  b.onclick=()=>{editorSelected=p;editorSource=null;t.querySelectorAll('button').forEach(x=>x.style.outline=x===b?'2px solid var(--acc)':'');};t.appendChild(b);
+  b.onclick=()=>{if(editorSelected===p&&!editorSource)editorSelected=null;else{editorSelected=p;editorSource=null;}t.querySelectorAll('button').forEach(x=>x.style.outline=x.title===editorSelected?'2px solid var(--acc)':'');};t.appendChild(b);
  }
 }
 function enterEditor(empty){
  editing=true;editorSelected=null;editorSource=null;editorPieces={};
- if(!empty){const a=new Chess().board();for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=a[r][c];if(p)editorPieces[String.fromCharCode(97+c)+(8-r)]=p.color+p.type.toUpperCase();}}
+ if(empty){editorPieces.e1='wK';editorPieces.e8='bK';}
+ else{const a=new Chess().board();for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=a[r][c];if(p)editorPieces[String.fromCharCode(97+c)+(8-r)]=p.color+p.type.toUpperCase();}}
  if(thinking)stopEngine();
  document.querySelector('input[name="editorSide"][value="'+sidePref+'"]').checked=true;
  document.body.classList.add('editing');$('editorPanel').hidden=false;$('btnEditMode').textContent='✕ יציאה מעריכה';editorTray();renderBoard(0);updateStatus();
@@ -716,11 +717,16 @@ $('btnEditMode').onclick=()=>{if(editing){leaveEditor();if(ready&&game.turn()!==
 $('editorFull').onclick=()=>enterEditor(false);$('editorEmpty').onclick=()=>enterEditor(true);
 boardEl.addEventListener('click',e=>{
  if(!editing)return;const el=e.target.closest('.sq');if(!el)return;const sq=el.dataset.sq;
- if(editorSelected){editorPieces[sq]=editorSelected;if(editorSource&&editorSource!==sq)delete editorPieces[editorSource];editorSource=null;}
+ if(editorSelected){
+  const target=editorPieces[sq];
+  if(target&&(target==='wK'||target==='bK')&&(!editorSource||editorSource!==sq))return;
+  if(editorSource&&editorSource!==sq&&editorPieces[editorSource]?.[1]==='K'&&(target==='wK'||target==='bK'))return;
+  const moving=!!editorSource;editorPieces[sq]=editorSelected;if(editorSource&&editorSource!==sq)delete editorPieces[editorSource];editorSource=null;if(moving)editorSelected=null;
+ }
  else if(editorPieces[sq]){editorSelected=editorPieces[sq];editorSource=sq;}
  renderEditorBoard();$('editorTray').querySelectorAll('button').forEach(b=>b.style.outline=b.title===editorSelected?'2px solid var(--acc)':'');
 });
-boardEl.addEventListener('contextmenu',e=>{if(!editing)return;const el=e.target.closest('.sq');if(el){e.preventDefault();delete editorPieces[el.dataset.sq];renderEditorBoard();}});
+boardEl.addEventListener('contextmenu',e=>{if(!editing)return;const el=e.target.closest('.sq');if(el){e.preventDefault();const p=editorPieces[el.dataset.sq];if(p!=='wK'&&p!=='bK'){delete editorPieces[el.dataset.sq];renderEditorBoard();}}});
 $('btnLoadPosition').onclick=()=>{
  const pcs=Object.values(editorPieces);if(pcs.filter(x=>x==='wK').length!==1||pcs.filter(x=>x==='bK').length!==1){alert('יש להציב מלך אחד לבן ומלך אחד שחור.');return;}
  const turn=document.querySelector('input[name="editorTurn"]:checked').value,side=document.querySelector('input[name="editorSide"]:checked').value,rows=[];
