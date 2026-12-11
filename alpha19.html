@@ -86,6 +86,12 @@
   .stage{grid-area:stage;direction:ltr;display:flex;gap:12px;align-items:stretch}
   .panel{grid-area:panel;min-width:0;width:100%;max-width:none;display:flex;flex-direction:column;gap:10px}
   .moves-card{grid-area:moves;min-width:0}
+  body.editing .game-controls-actions,body.editing #sideSeg{display:none!important}
+  body.editing .moves-card,body.editing #capTop,body.editing #capBot{display:none!important}
+  body.editing .board .sq{cursor:pointer}
+  body.editing .editor-tray{display:grid;grid-template-columns:repeat(6,minmax(28px,1fr));gap:4px;margin:9px 0}
+  body.editing .editor-tray button{min-width:28px;min-height:34px;padding:2px;background:#363431}
+  body.editing .editor-tray svg{width:26px;height:26px;vertical-align:middle}
   .frame{
     background:linear-gradient(180deg,#34322f,#2b2a27); border:1px solid var(--line);
     border-radius:var(--radius); padding:14px; box-shadow:0 18px 50px rgba(0,0,0,.45);
