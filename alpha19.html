@@ -47,16 +47,29 @@
   .chip .dot{width:9px; height:9px; border-radius:50%; background:var(--warn); box-shadow:0 0 8px var(--warn); transition:.3s}
   .chip.ready .dot{background:var(--acc); box-shadow:0 0 8px var(--acc)}
   .settings-menu-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;font-size:12px}
+  .mobile-game-menu-btn{display:none}
   #closeMobileSettings{display:inline-flex}
   #gameSettings{display:none}
-  #gameSettings.mobile-open{
-    display:block;position:fixed;z-index:181;top:50%;left:50%;transform:translate(-50%,-50%);
+  #gameSettings.mobile-open,#gameControls.mobile-open{
+    display:block;position:fixed;left:50%;transform:translate(-50%,-50%);
     width:min(92vw,560px);max-height:86vh;overflow-y:auto;overscroll-behavior:contain;
   }
-  .settings-backdrop{display:none}
+  #gameSettings.mobile-open{top:50%;z-index:181}
+  #gameControls.mobile-open{top:50%;z-index:171}
+  .settings-backdrop,.game-menu-backdrop{display:none}
   .settings-backdrop.mobile-open{display:block;position:fixed;inset:0;z-index:180;background:rgba(12,12,11,.72);backdrop-filter:blur(3px)}
+  .game-menu-backdrop.mobile-open{display:block;position:fixed;inset:0;z-index:170;background:rgba(12,12,11,.72);backdrop-filter:blur(3px)}
   .settings-title{display:flex;align-items:center;justify-content:space-between}
   .settings-title button{padding:5px 9px;font-size:14px;line-height:1}
+  .toolbar{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:7px 14px;border-bottom:1px solid var(--line);background:rgba(28,27,25,.55)}
+  .toolbar .themegrid,.toolbar .toggles{margin:0}
+  .toolbar .themegrid{gap:8px}
+  .toolbar .th{width:25px;height:25px}
+  .game-controls-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
+  .game-controls-actions button{padding:8px 5px;font-size:12px}
+  .move-tools{display:flex;gap:4px}
+  .move-tools button{padding:5px 7px;font-size:11px}
+  .mvshead{gap:6px;flex-wrap:wrap}
 
   main{
     flex:1; display:flex; gap:26px; justify-content:center; align-items:flex-start;
@@ -275,28 +288,54 @@
   }
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
 
-  @media (max-width:980px){
-    main{flex-direction:column; align-items:center; gap:18px; padding:14px}
-    .panel{width:min(94vw,560px)}
-    header{padding:8px 12px; gap:8px}
+  @media (max-width:1100px) and (min-width:681px){
+    main{flex-direction:row;align-items:flex-start;flex-wrap:nowrap;gap:12px;padding:12px}
+    .stage{gap:7px}
+    .frame{padding:8px}
+    .board{width:min(52vw,calc(100vh - 230px),560px)}
+    .evalwrap{width:16px}
+    .panel{width:clamp(200px,26vw,270px);max-width:36vw;gap:8px;flex-shrink:0}
+    .panel .card{padding:10px 12px}
+    #moveList{max-height:150px}
+    header{padding:8px 12px;gap:8px}
     header .logo{font-size:25px}
     header h1{font-size:17px}
-    header .sub{font-size:11px}
     .settings-menu-btn{padding:6px 8px;font-size:11px}
+    .chip{font-size:11px;padding:5px 9px}
+    #gameSettings.mobile-open,#gameControls.mobile-open{
+      top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);
+      width:min(94vw,560px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
+      padding:12px 14px;
+    }
+    #gameSettings h3{margin-bottom:7px}
+    #gameSettings .lvlrow{margin-top:9px}
+    #gameSettings .seg label{padding:6px 3px;font-size:12px}
+  }
+  @media (max-width:680px){
+    main{flex-direction:column;align-items:center;gap:12px;padding:10px}
+    .panel{width:min(94vw,560px)}
+    .board{width:min(92vw - 28px,calc(100vh - 220px),560px)}
+    .mobile-game-menu-btn{display:inline-flex;align-items:center;padding:6px 8px;font-size:11px}
+    #gameControls{display:none}
+    #gameControls.mobile-open{
+      top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);
+      width:min(94vw,400px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
+      padding:12px 14px;
+    }
     #gameSettings.mobile-open{
       top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);
-      width:min(94vw,560px);
-      max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
+      width:min(94vw,560px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 24px);
       padding:12px 14px;
     }
     header{flex-wrap:wrap}
     .chip{font-size:11px;padding:5px 9px}
+    .toolbar{gap:10px;padding:6px 8px}
+    .toolbar .toggles{gap:8px;font-size:12px}
+    .toolbar .themegrid{gap:5px}
+    .toolbar .th{width:23px;height:23px}
     #gameSettings h3{margin-bottom:7px}
     #gameSettings .lvlrow{margin-top:9px}
     #gameSettings .seg label{padding:6px 3px;font-size:12px}
-    #gameSettings .btns{margin-top:10px;gap:6px}
-    #gameSettings .toggles{gap:12px;margin-top:9px}
-    #gameSettings .themegrid{margin-top:9px}
     #moveList{max-height:170px}
   }
 </style>
@@ -313,6 +352,21 @@
   <div class="chip" id="engChip"><span class="dot"></span><span id="engTxt">מאתחל…</span></div>
 </header>
 
+<nav class="toolbar" aria-label="אפשרויות לוח">
+  <div class="themegrid">
+    <span class="lbl">לוח:</span>
+    <button class="th on" data-th="brown" title="חום קלאסי"></button>
+    <button class="th" data-th="green" title="ירוק (lichess)"></button>
+    <button class="th" data-th="blue" title="כחול (chess.com)"></button>
+    <button class="th" data-th="gray" title="אפור"></button>
+  </div>
+  <div class="toggles">
+    <label><input type="checkbox" id="chkSound"> 🔊 צלילים</label>
+    <label><input type="checkbox" id="chkEval" checked> סרגל הערכה</label>
+  </div>
+  <button type="button" class="mobile-game-menu-btn" id="mobileGameMenuBtn" aria-expanded="false">☰ משחק</button>
+</nav>
+
 <main>
   <section class="stage">
     <div class="evalwrap" id="evalWrap" title="סרגל הערכה">
@@ -321,7 +375,7 @@
     </div>
     <div class="frame">
       <div class="caprow" id="capTop" dir="ltr"></div>
-      <div class="board" id="board" data-theme="green"></div>
+      <div class="board" id="board" data-theme="brown"></div>
       <button id="jumpChip">⟨«⟩ חזרה למשחק הנוכחי</button>
       <div class="caprow" id="capBot" dir="ltr"></div>
     </div>
@@ -332,6 +386,20 @@
     <div class="card">
       <div class="statusMain" id="statusMain">טוען מנוע…</div>
       <div class="statusSub" id="statusSub"></div>
+    </div>
+
+    <div class="card" id="gameControls" role="dialog" aria-modal="true" aria-labelledby="gameControlsTitle">
+      <h3 id="gameControlsTitle">משחק</h3>
+      <div class="seg" id="sideSeg">
+        <label><input type="radio" name="side" value="w" checked><span>♔ אני בלבן</span></label>
+        <label><input type="radio" name="side" value="b"><span>♚ אני בשחור</span></label>
+      </div>
+      <div class="game-controls-actions">
+        <button class="primary" id="btnNew">משחק חדש</button>
+        <button id="btnUndo">↩ חזרה צעד</button>
+        <button id="btnFlip">⇅ היפוך לוח</button>
+        <button class="danger" id="btnResign">🏳 כניעה</button>
+      </div>
     </div>
 
     <div class="card" id="gameSettings" role="dialog" aria-modal="true" aria-labelledby="gameSettingsTitle">
@@ -346,11 +414,6 @@
         <button id="btnSwitchEngine" style="width:100%;margin-top:8px" disabled>החלף מנוע עכשיו</button>
         <div class="statusSub" style="margin-top:7px">בחירה לא מחליפה מנוע מיד. גם „משחק חדש” משתמש במנוע הפעיל. לחץ על הכפתור כדי להחליף; המשחק ימשיך מאותה עמדה.</div>
       </div>
-      <div class="seg" id="sideSeg">
-        <label><input type="radio" name="side" value="w" checked><span>♔ אני בלבן</span></label>
-        <label><input type="radio" name="side" value="b"><span>♚ אני בשחור</span></label>
-        <label><input type="radio" name="side" value="r"><span>🎲 אקראי</span></label>
-      </div>
       <div class="lvlrow">
         <div class="lvlhead"><span>רמת קושי: <b id="lvlName"></b></span><span id="lvlNum"></span></div>
         <input type="range" id="lvl" min="1" max="10" step="1" value="10">
@@ -359,30 +422,15 @@
         <div class="lvlhead"><span>זמן חשיבה: <b id="thinkName"></b></span><span style="color:var(--mut)">עומק 99</span></div>
         <input type="range" id="think" min="1" max="16" step="1" value="3">
       </div>
-      <div class="btns">
-        <button class="primary" id="btnNew">משחק חדש</button>
-        <button id="btnUndo">↩ חזרה צעד</button>
-        <button class="danger" id="btnResign">🏳 כניעה</button>
-        <button id="btnFlip">⇅ היפוך לוח</button>
-        <button id="btnFen">העתק FEN</button>
-        <button id="btnPgn">העתק PGN</button>
-      </div>
-      <div class="toggles">
-        <label><input type="checkbox" id="chkSound"> 🔊 צלילים</label>
-        <label><input type="checkbox" id="chkEval" checked> סרגל הערכה</label>
-      </div>
-      <div class="themegrid">
-        <span class="lbl">לוח:</span>
-        <button class="th on" data-th="green" title="ירוק (lichess)"></button>
-        <button class="th" data-th="brown" title="חום קלאסי"></button>
-        <button class="th" data-th="blue"  title="כחול (chess.com)"></button>
-        <button class="th" data-th="gray"  title="אפור"></button>
-      </div>
     </div>
 
     <div class="card">
       <div class="mvshead">
         <h3 style="margin:0">מהלכים</h3>
+        <div class="move-tools">
+          <button id="btnFen" title="העתקת FEN">FEN</button>
+          <button id="btnPgn" title="העתקת PGN">PGN</button>
+        </div>
         <div class="nav">
           <button id="navStart" title="התחלה">⏮</button>
           <button id="navPrev" title="אחורה">◀</button>
@@ -396,6 +444,7 @@
 </main>
 
 <div class="settings-backdrop" id="settingsBackdrop"></div>
+<div class="game-menu-backdrop" id="gameMenuBackdrop"></div>
 
 <footer>מנוע: Stockfish 19 Full או Lite (WASM, GPL-3.0) · כלים: cburnett © Colin M.L. Burnett (GPL/BSD) · נדרש אינטרנט לטעינה</footer>
 
@@ -538,7 +587,7 @@ try{
   const s=JSON.parse(localStorage.getItem('sf-chess-cfg')||'{}');
   const migrateOldDefaults=s.configVersion!==CONFIG_VERSION;
   if(Number.isInteger(s.level) && s.level>=1 && s.level<=LEVELS.length) level=s.level;
-  if(['w','b','r'].includes(s.sidePref)) sidePref=s.sidePref;
+  if(['w','b'].includes(s.sidePref)) sidePref=s.sidePref;
   if(['lite','full'].includes(s.enginePref)) enginePref=s.enginePref;
   if(s.soundOn===false) soundOn=false;
   else if(s.soundOn===true) soundOn=true;
@@ -1103,7 +1152,7 @@ function newGame(){
   hide($('ovOver'));
   game=new Chess(); fens=[game.fen()]; sans=[]; evalByPly=[];
   gameOver=null; sel=null; viewIdx=null; promoPending=null; thinking=false;
-  playerColor = sidePref==='r' ? (Math.random()<.5?'w':'b') : sidePref;
+  playerColor = sidePref;
   flipped = (playerColor==='b');
   send('ucinewgame');
   renderBoard(0); refreshMoveList(); refreshCaptured(); refreshEval(); updateStatus();
@@ -1111,7 +1160,7 @@ function newGame(){
   if(game.turn()!==playerColor) setTimeout(engineGo,500);
 }
 
-$('btnNew').onclick=()=>{ hide($('ovOver')); newGame(); };
+$('btnNew').onclick=()=>{ hide($('ovOver')); newGame(); closeMobileGameMenu(); };
 $('btnAgain').onclick=()=>{ hide($('ovOver')); newGame(); };
 $('btnCloseOver').onclick=()=>hide($('ovOver'));
 
@@ -1131,11 +1180,12 @@ function undoAndContinue(){
   jumpChip.style.display='none';
   if(ready && !gameOver && game.turn()!==playerColor) setTimeout(engineGo,350);
 }
-$('btnUndo').onclick=undoAndContinue;
+$('btnUndo').onclick=()=>{ undoAndContinue(); closeMobileGameMenu(); };
 $('btnReviewGame').onclick=undoAndContinue;
 
 $('btnResign').onclick=()=>{
   if(gameOver||!ready) return;
+  closeMobileGameMenu();
   stopEngine();
   gameOver={winner:(playerColor==='w'?'b':'w'), reason:'נכנעת', noMoveToUndo:true};
   updateStatus();
@@ -1145,7 +1195,7 @@ $('btnResign').onclick=()=>{
   show($('ovOver'));
 };
 
-$('btnFlip').onclick=()=>{ flipped=!flipped; renderBoard(viewIdx===null?sans.length:viewIdx); refreshEval(); };
+$('btnFlip').onclick=()=>{ flipped=!flipped; renderBoard(viewIdx===null?sans.length:viewIdx); refreshEval(); closeMobileGameMenu(); };
 
 $('btnFen').onclick=()=>copyText(game.fen(),'FEN הועתק');
 $('btnPgn').onclick=()=>{
@@ -1201,7 +1251,7 @@ syncThink(); syncLvl();
 
 document.querySelectorAll('input[name=side]').forEach(r=>{
   r.checked = r.value===sidePref;
-  r.addEventListener('change',e=>{ if(e.target.checked){ sidePref=e.target.value; saveCfg(); } });
+  r.addEventListener('change',e=>{ if(e.target.checked){ sidePref=e.target.value; saveCfg(); closeMobileGameMenu(); } });
 });
 $('chkSound').checked=soundOn;
 $('chkSound').addEventListener('change',e=>{ soundOn=e.target.checked; saveCfg(); });
@@ -1222,7 +1272,11 @@ function hide(o){ o.classList.remove('show'); }
 const mobileSettingsBtn=$('mobileSettingsBtn');
 const gameSettings=$('gameSettings');
 const settingsBackdrop=$('settingsBackdrop');
+const mobileGameMenuBtn=$('mobileGameMenuBtn');
+const gameControls=$('gameControls');
+const gameMenuBackdrop=$('gameMenuBackdrop');
 function openMobileSettings(){
+  closeMobileGameMenu();
   gameSettings.classList.add('mobile-open');
   settingsBackdrop.classList.add('mobile-open');
   mobileSettingsBtn.setAttribute('aria-expanded','true');
@@ -1234,10 +1288,25 @@ function closeMobileSettings(){
   mobileSettingsBtn.setAttribute('aria-expanded','false');
   document.body.style.overflow='';
 }
+function openMobileGameMenu(){
+  closeMobileSettings();
+  gameControls.classList.add('mobile-open');
+  gameMenuBackdrop.classList.add('mobile-open');
+  mobileGameMenuBtn.setAttribute('aria-expanded','true');
+  document.body.style.overflow='hidden';
+}
+function closeMobileGameMenu(){
+  gameControls.classList.remove('mobile-open');
+  gameMenuBackdrop.classList.remove('mobile-open');
+  mobileGameMenuBtn.setAttribute('aria-expanded','false');
+  document.body.style.overflow='';
+}
 mobileSettingsBtn.onclick=()=>gameSettings.classList.contains('mobile-open')?closeMobileSettings():openMobileSettings();
 $('closeMobileSettings').onclick=closeMobileSettings;
 settingsBackdrop.onclick=closeMobileSettings;
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobileSettings();});
+mobileGameMenuBtn.onclick=()=>gameControls.classList.contains('mobile-open')?closeMobileGameMenu():openMobileGameMenu();
+gameMenuBackdrop.onclick=closeMobileGameMenu;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMobileSettings();closeMobileGameMenu();}});
 let toastT=null;
 function toast(msg){
   const t=$('toast'); t.textContent=msg; t.classList.add('show');
