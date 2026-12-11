@@ -701,7 +701,7 @@ function editorTray(){
  const t=$('editorTray');t.innerHTML='';
  for(const c of ['w','b'])for(const k of ['Q','R','B','N','P']){
   const p=c+k,b=document.createElement('button');b.type='button';b.title=p;b.style.padding='2px';b.innerHTML=svgFor(k.toLowerCase(),c);
-  b.onclick=()=>{editorSelected=p;editorSource=null;t.querySelectorAll('button').forEach(x=>x.style.outline=x===b?'2px solid var(--acc)':'');};t.appendChild(b);
+  b.onclick=()=>{if(editorSelected===p&&!editorSource)editorSelected=null;else{editorSelected=p;editorSource=null;}t.querySelectorAll('button').forEach(x=>x.style.outline=x.title===editorSelected?'2px solid var(--acc)':'');};t.appendChild(b);
  }
 }
 function enterEditor(empty){
@@ -721,7 +721,7 @@ boardEl.addEventListener('click',e=>{
   const target=editorPieces[sq];
   if(target&&(target==='wK'||target==='bK')&&(!editorSource||editorSource!==sq))return;
   if(editorSource&&editorSource!==sq&&editorPieces[editorSource]?.[1]==='K'&&(target==='wK'||target==='bK'))return;
-  editorPieces[sq]=editorSelected;if(editorSource&&editorSource!==sq)delete editorPieces[editorSource];editorSource=null;
+  const moving=!!editorSource;editorPieces[sq]=editorSelected;if(editorSource&&editorSource!==sq)delete editorPieces[editorSource];editorSource=null;if(moving)editorSelected=null;
  }
  else if(editorPieces[sq]){editorSelected=editorPieces[sq];editorSource=sq;}
  renderEditorBoard();$('editorTray').querySelectorAll('button').forEach(b=>b.style.outline=b.title===editorSelected?'2px solid var(--acc)':'');
