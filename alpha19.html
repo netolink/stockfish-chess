@@ -396,9 +396,9 @@
 /* ════════ chess.js — עם גיבויי CDN ════════ */
 let Chess=null;
 for(const u of [
-  'https://cdn.jsdelivr.net/npm/chess.js@1/+esm',
-  'https://unpkg.com/chess.js@1/dist/esm/chess.js',
-  'https://esm.sh/chess.js@1'
+  'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm',
+  'https://unpkg.com/chess.js@1.4.0/dist/esm/chess.js',
+  'https://esm.sh/chess.js@1.4.0'
 ]){
   try{ Chess=(await import(u)).Chess; if(Chess) break; }
   catch(e){ console.warn('chess.js failed:',u,e); }
@@ -411,7 +411,7 @@ if(!Chess){
 }
 
 /* ══════════════ קבועים ══════════════ */
-const SF_VER = '19.0.0';
+const SF_VER = '19.0.2';
 const SF_DIR = [
   'https://unpkg.com/stockfish@'+SF_VER+'/bin/',
   'https://cdn.jsdelivr.net/npm/stockfish@'+SF_VER+'/bin/',
@@ -419,8 +419,10 @@ const SF_DIR = [
   'https://gcore.jsdelivr.net/npm/stockfish@'+SF_VER+'/bin/',
   'https://testingcf.jsdelivr.net/npm/stockfish@'+SF_VER+'/bin/',
 ];
-const SF_JS   = 'stockfish-19-lite-single.js';
-const SF_WASM = 'stockfish-19-lite-single.wasm';
+const SF_ENGINES = [
+  {key:'full', label:'Stockfish 19 Full', js:'stockfish-19-single.js', wasm:'stockfish-19-single.wasm'},
+  {key:'lite', label:'Stockfish 19 Lite', js:'stockfish-19-lite-single.js', wasm:'stockfish-19-lite-single.wasm'},
+];
 const SF_ASM  = 'stockfish-19-asm.js';
 
 const LEVELS = [
@@ -489,12 +491,12 @@ let soundOn=true, evalOn=true;
 
 try{
   const s=JSON.parse(localStorage.getItem('sf-chess-cfg')||'{}');
-  if(s.level) level=s.level;
-  if(s.sidePref) sidePref=s.sidePref;
+  if(Number.isInteger(s.level) && s.level>=1 && s.level<=LEVELS.length) level=s.level;
+  if(['w','b','r'].includes(s.sidePref)) sidePref=s.sidePref;
   if(s.soundOn===false) soundOn=false;
   if(s.evalOn===false) evalOn=false;
-  if(s.theme) theme=s.theme;
-  if(s.thinkSec) thinkSec=Math.max(1,Math.min(16,s.thinkSec));
+  if(['green','brown','blue','gray'].includes(s.theme)) theme=s.theme;
+  if(Number.isFinite(s.thinkSec)) thinkSec=Math.max(1,Math.min(16,Math.round(s.thinkSec)));
 }catch(e){}
 function saveCfg(){ try{ localStorage.setItem('sf-chess-cfg',
   JSON.stringify({level, sidePref, soundOn, evalOn, theme, thinkSec})); }catch(e){} }
@@ -879,6 +881,7 @@ let worker=null;
 let hsWatch=null, hsReject=null;
 let useNativeProgress=false;
 let verifiedEngineName='';
+let activeEngineLabel='Stockfish 19';
 
 /*
    Do not rely on the CDN package name alone: a mirror can serve a stale or
@@ -916,6 +919,14 @@ function attachWorkerHandlers(){
     console.error(err);
     if(hsReject){ const r=hsReject; hsReject=null; r(new Error('Worker: '+(err.message||'שגיאה'))); }
     else if(!ready) loaderFail('שגיאת Worker: '+(err.message||'לא ידוע'));
+    else{
+      ready=false; thinking=false;
+      engChip.classList.remove('ready'); engTxt.textContent='שגיאת מנוע';
+      statusMain.textContent='המנוע הפסיק להגיב';
+      statusSub.textContent='רענן את הדף כדי לנסות לטעון את המנוע מחדש.';
+      loaderFail('המנוע הפסיק להגיב. רענן את הדף ונסה שוב.');
+      show($('ovLoad'));
+    }
   };
 }
 
@@ -987,7 +998,7 @@ function onEngineLine(raw){
     if(line.indexOf('readyok')!==-1){
       if(!ready){
         ready=true;
-        engChip.classList.add('ready'); engTxt.textContent=(verifiedEngineName||'Stockfish 19')+' מוכן';
+        engChip.classList.add('ready'); engTxt.textContent=activeEngineLabel+' מוכן';
         hide($('ovLoad'));
         newGame();
       }
@@ -1156,50 +1167,67 @@ async function fetchBinProgress(url,onProg){
   return out.buffer;
 }
 
-/* ══════════════ טעינת המנוע (לוגיקה קיימת, לא נשנתה) ══════════════ */
-async function bootEngine(){
-  loaderMsg('מוריד את קובץ המנוע…',0);
-
+/* ══════════════ טעינת המנוע: Full תחילה, Lite כגיבוי ══════════════ */
+async function bootEngineProfile(profile){
+  loaderMsg('מנסה לטעון '+profile.label+'…',0);
   let jsText=null, usedBase=null, lastErr=null;
   for(const base of SF_DIR){
-    try{ jsText=await fetchText(base+SF_JS); usedBase=base; break; }
-    catch(e){ lastErr=e; console.warn('mirror failed:',base,e); }
+    try{ jsText=await fetchText(base+profile.js); usedBase=base; break; }
+    catch(e){ lastErr=e; console.warn(profile.label+' JS mirror failed:',base,e); }
   }
-  if(!jsText){
-    loaderFail('הורדת קובץ המנוע נכשלה מכל השרתים ('+(lastErr&&lastErr.message||'?')+').');
-    return;
-  }
-  const jsBlobURL = URL.createObjectURL(new Blob([jsText],{type:'application/javascript'}));
-  console.info('[chess] engine JS from:',usedBase);
+  if(!jsText) throw new Error('הורדת קובץ המנוע נכשלה ('+(lastErr&&lastErr.message||'?')+').');
+  const jsBlobURL=URL.createObjectURL(new Blob([jsText],{type:'application/javascript'}));
+  console.info('[chess] engine JS from:',usedBase,profile.label);
 
   let wasmBuf=null;
-  const bases=[usedBase, ...SF_DIR.filter(b=>b!==usedBase)];
+  const bases=[usedBase,...SF_DIR.filter(b=>b!==usedBase)];
   for(const base of bases){
     try{
-      wasmBuf=await fetchBinProgress(base+SF_WASM,
-        p=>loaderMsg('מוריד את המנוע… ('+Math.round(p*100)+'%)',p));
+      wasmBuf=await fetchBinProgress(base+profile.wasm,
+        p=>loaderMsg('מוריד '+profile.label+'… ('+Math.round(p*100)+'%)',p));
       console.info('[chess] wasm from:',base,'('+wasmBuf.byteLength+' bytes)');
       break;
-    }catch(e){ console.warn('wasm mirror failed:',base,e); }
+    }catch(e){ console.warn(profile.label+' wasm mirror failed:',base,e); }
   }
-
+  activeEngineLabel=profile.label;
   if(wasmBuf){
-    loaderMsg('מריץ את המנוע…',1);
+    loaderMsg('מפעיל '+profile.label+'…',1);
+    let wasmBlobURL=null;
     try{
-      const wasmBlobURL=URL.createObjectURL(new Blob([wasmBuf],{type:'application/wasm'}));
-      spawnEngineWorker(jsBlobURL, wasmBlobURL, '');
-      await handshake({timeoutMs:120000, label:'מאתחל WebAssembly'});
+      wasmBlobURL=URL.createObjectURL(new Blob([wasmBuf],{type:'application/wasm'}));
+      spawnEngineWorker(jsBlobURL,wasmBlobURL,'');
+      await handshake({timeoutMs:180000,label:'מאתחל '+profile.label});
+      URL.revokeObjectURL(wasmBlobURL);
+      URL.revokeObjectURL(jsBlobURL);
       return;
-    }catch(e){ console.warn('method B failed:',e); }
+    }catch(e){
+      if(wasmBlobURL) URL.revokeObjectURL(wasmBlobURL);
+      console.warn(profile.label+' local WASM start failed:',e);
+    }
   }
 
-  loaderMsg('מנסה הורדה ישירה בתוך המנוע…',0.05);
+  loaderMsg('מנסה הורדת WASM ישירה עבור '+profile.label+'…',0.05);
   try{
-    spawnEngineWorker(jsBlobURL, usedBase+SF_WASM, 'native-progress');
-    await handshake({timeoutMs:180000, label:'המנוע מוריד את ה-wasm'});
+    spawnEngineWorker(jsBlobURL,usedBase+profile.wasm,'native-progress');
+    await handshake({timeoutMs:240000,label:'מוריד ומאתחל '+profile.label});
+    URL.revokeObjectURL(jsBlobURL);
     return;
-  }catch(e){ console.warn('method A failed:',e); }
+  }catch(e){
+    console.warn(profile.label+' native WASM start failed:',e);
+    URL.revokeObjectURL(jsBlobURL);
+    throw e;
+  }
+}
 
+async function bootEngine(){
+  for(const profile of SF_ENGINES){
+    try{
+      await bootEngineProfile(profile);
+      return;
+    }catch(e){
+      console.warn(profile.label+' לא נטען; מנסה מנוע חלופי:',e);
+    }
+  }
   await tryAsmFallback();
 }
 
@@ -1207,12 +1235,13 @@ async function tryAsmFallback(){
   loaderMsg('מפעיל מצב תאימות (asm.js, איטי יותר)…',0);
   for(const base of SF_DIR){
     try{
-      spawnEngineWorker(base+SF_ASM, '', '');
-      await handshake({timeoutMs:240000, label:'מאתחל asm.js'});
+      activeEngineLabel='Stockfish 19 (asm.js)';
+      spawnEngineWorker(base+SF_ASM,'','');
+      await handshake({timeoutMs:240000,label:'מאתחל asm.js'});
       return;
     }catch(e){ console.warn('asm fallback failed:',base,e); }
   }
-  loaderFail('לא ניתן לטעון את המנוע מאף מקור. בדוק חיבור לאינטרנט ונסה שוב.');
+  loaderFail('לא ניתן לטעון את המנוע המלא או את Lite מאף מקור. בדוק חיבור לאינטרנט ונסה שוב.');
 }
 
 /* ══════════════ גודל לוח ══════════════ */
